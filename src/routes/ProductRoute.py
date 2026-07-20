@@ -1,6 +1,6 @@
-from fastapi import APIRouter, HTTPException
-from src.utils.utils import get_all_products, create_product
-from src.dtos.productSchema import CreateProduct, UpdateProduct
+from fastapi import APIRouter, HTTPException, BackgroundTasks
+from src.utils.utils import get_all_products, create_product, send_mail
+from src.dtos.productSchema import CreateProduct, UpdateProduct, OrderSchema
 
 productRoutes = APIRouter()
 
@@ -47,7 +47,7 @@ def updateProduct(product: UpdateProduct, id: int = None):
             status_code=400, detail={"error": "Product id is required."}
         )
 
-    allProducts = getAllProducts()
+    allProducts = get_all_products()
     for index, p in enumerate(allProducts):
         if p["id"] == id:
 
@@ -70,7 +70,7 @@ def deleteProduct(id: int = None):
             status_code=400, detail={"error": "Product id is required."}
         )
 
-    allProducts = getAllProducts()
+    allProducts = get_all_products()
     for index, p in enumerate(allProducts):
         if p["id"] == id:
             allProducts.pop(index)
@@ -78,3 +78,35 @@ def deleteProduct(id: int = None):
             return {"message": "Product deleted successfully!"}
 
     return HTTPException(status_code=400, detail={"message": "Product ID not found!"})
+
+
+
+# ----------2nd part------------
+# data - product_id, count, email
+# product_id is correct,
+# count <= product stock 
+# send email to this email address
+
+# ! Sending mail with fastapi mail
+@productRoutes.post("/order")
+async def placeOrder(orderDetails: OrderSchema, bgTask: BackgroundTasks): 
+    count = orderDetails.count 
+    product_id = orderDetails.product_id  
+    email = orderDetails.email 
+
+    oneProduct = None 
+    allProducts = get_all_products()
+    for index, p in enumerate(allProducts):
+        if p["id"] == product_id: 
+            oneProduct = p 
+            break 
+    
+    if not oneProduct: 
+        return HTTPException(status_code=400, detail={"error": "Product ID not found."})
+    
+    if oneProduct["stock"] < count:
+        return HTTPException(status_code=400, detail={"error": "Product out of stock."})
+    
+    bgTask.add_task(send_mail, email) 
+    
+    return {"message": "Order placed succefully!"}

@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from src.routes.ProductRoute import productRoutes
+from src.routes.UserRoute import UserRoute
 
 app = FastAPI(
     title="FastApi Crash course.",
@@ -14,4 +15,5 @@ def home():
 
 ####! CRUD API's -> Products - Json File
 app.include_router(productRoutes, prefix="/products")
+app.include_router(UserRoute, prefix="/users")
 
